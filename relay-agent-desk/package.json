@@ -1,0 +1,12 @@
+{
+  "name": "relay-agent-computers",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "node runner/server.mjs",
+    "start:process": "node runner/server.mjs --process",
+    "build:computer": "docker build -f Dockerfile.agent -t relay-computer:local .",
+    "test": "node --test test/*.test.mjs"
+  }
+}
