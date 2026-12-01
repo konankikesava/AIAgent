@@ -1,6 +1,7 @@
 // Invoked inside one agent's Linux container. Only its own /work volume is mounted.
 import {mkdir,readFile,writeFile,rename,readdir,rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {displayAction} from './live-display.mjs';
 import {snapshot} from './snapshot.mjs';
 import {checkName,metadata} from '../dist/computer-core.mjs';
 const uuid=/^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
@@ -44,6 +45,7 @@ if(process.argv[1]?.endsWith('/disk.mjs')){
     let result;
     if(req.op==='list')result=await disk.list();
     else if(req.op==='read')result=await disk.read(req.id);
+    else if(['desktopFrame','desktopInput'].includes(req.op))result=await displayAction(req.op,req.args);
     else if(req.op==='snapshot')result=await snapshot(await disk.read(req.id));
     else if(req.op==='put')result=await disk.put(req.record);
     else throw new Error('Unsupported disk operation');
