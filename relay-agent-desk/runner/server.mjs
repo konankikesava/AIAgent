@@ -28,15 +28,16 @@ function invoke(binary,args,payload='',env=process.env){
 }
 const docker=(args,payload)=>invoke('docker',args,payload);
 async function ensureComputer(agent){
-  const name='relay-'+instance+'-'+agent;
+  const volume='relay-'+instance+'-'+agent+'-files';
+  const name='relay-'+instance+'-'+agent+'-desktop3';
   if(!running.has(name)){
     const operation=(async()=>{
       const existing=await docker(['ps','-a','--filter','name=^/'+name+'$','--format','{{.Names}}']);
       if(existing===name){await docker(['start',name]);return}
       await docker(['run','-d','--name',name,'--label','relay.instance='+instance,
         '--network','none','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
-        '--memory','640m','--cpus','0.5','--pids-limit','160','--tmpfs','/tmp:size=128m',
-        '--mount','type=volume,source='+name+'-files,target=/work','relay-computer:local']);
+        '--memory','640m','--cpus','0.5','--pids-limit','256','--tmpfs','/tmp:size=128m',
+        '--mount','type=volume,source='+volume+',target=/work','relay-computer:local']);
     })();
     running.set(name,operation);
     operation.finally(()=>running.delete(name)).catch(()=>{});
@@ -53,7 +54,7 @@ async function computerDisk(agent){
     const name=await ensureComputer(agent);
     call=async req=>JSON.parse(await docker(['exec','-i',name,'node','/opt/relay/runner/disk.mjs'],JSON.stringify(req)));
   }
-  return {list:()=>call({op:'list'}),read:id=>call({op:'read',id}),snapshot:id=>call({op:'snapshot',id}),put:record=>call({op:'put',record})};
+  return {list:()=>call({op:'list'}),read:id=>call({op:'read',id}),snapshot:id=>call({op:'snapshot',id}),display:(op,args)=>call({op,args}),put:record=>call({op:'put',record})};
 }
 async function ollama(messages){
   let response;
@@ -83,7 +84,7 @@ http.createServer(async(req,res)=>{
     if(path==='/api/computer'){
       if(req.method!=='POST'||req.headers.origin!=='http://'+host||req.headers['content-type']!=='application/json'){json(403,{error:'Use the local workspace UI.'});return}
       const {agent,op,args={}}=await body(req);
-      if(!validAgent.test(agent)||!['list','read','put','run','snapshot'].includes(op)){json(400,{error:'Invalid computer request'});return}
+      if(!validAgent.test(agent)||!['list','read','put','run','snapshot','desktopInput','desktopFrame'].includes(op)){json(400,{error:'Invalid computer request'});return}
       if(op==='run'&&active.has(agent)){json(409,{error:'This agent is already running a task.'});return}
       if(op==='run')active.add(agent);
       try{
@@ -91,6 +92,7 @@ http.createServer(async(req,res)=>{
         let result;
         if(op==='list')result=await disk.list();
         else if(op==='read')result=await disk.read(args.id);
+        else if(['desktopFrame','desktopInput'].includes(op)){if(processMode)throw new Error('Start the Docker edition to use the Linux display.');result=await disk.display(op,args)}
         else if(op==='snapshot')result=await disk.snapshot(args.id);
         else if(op==='put'){const file=fileRecord(args.name,args.content);await disk.put(file);result=metadata(file)}
         else result=await executeTask(args,disk,modelName?ollama:null);
