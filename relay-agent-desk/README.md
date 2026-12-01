@@ -4,7 +4,7 @@ A personal workspace with a Chief of Staff and eight specialists. Each agent can
 
 ## Run the first task
 
-Open **Computer → Run sample task**. The agent reads a fictional meeting note, extracts two action items, and writes `action-items.csv`. Open the file to download it, view it in the agent browser, or hand it to another agent. To use your own information, choose **Add file** or expand **Paste source notes**. Supported built-in tasks include “Create an action checklist”, “Create a brief”, and “List my files”. The activity log records the actual file operations. From Conversation, use **Run: create a brief** with a text attachment.
+Open **Computer → Open task runner → Run sample task**. The agent reads a fictional meeting note, extracts two action items, and writes `action-items.csv`. Open the file to download it, view it in the agent browser, or hand it to another agent. To use your own information, choose **Add file** or expand **Paste source notes**. Supported built-in tasks include “Create an action checklist”, “Create a brief”, and “List my files”. The activity log records the actual file operations. From Conversation, use **Run: create a brief** with a text attachment.
 
 ## Run locally with Node.js 22 or later
 
@@ -58,3 +58,10 @@ npm test
 ```
 
 The test suite exercises the local HTTP API, child processes, disk persistence between operations, cross-agent file boundaries, a two-turn model tool loop using a deterministic test double, and document rendering. Live Ollama output depends on the chosen model. Building the Docker image requires access to the Node image registry and Debian package mirrors.
+
+
+## Per-agent computer home
+
+Each built-in or custom agent has its own desktop, pinned apps, instructions, memory, contact book, communication drafts and INR payment ledger. From **Computer**, choose **Enter desktop**. In browser and process modes the desktop opens Files, Tasks and a text editor. In Docker mode it streams the agent container’s 1024×720 X11 display and sends user clicks and text to that container. The file manager opens the agent’s persistent `/work` volume. Use **Open task runner** from the computer home for file workflows in any mode. Rebuild the Docker image after updating this version. A new display container uses the existing agent volume.
+
+**Mail** opens a saved draft in a mail client. **Phone** stores contacts and opens the device dialer. **Messaging** prepares SMS or WhatsApp drafts for review in the chosen app. **Payment** records local ledger entries. These shortcuts do not provision mailboxes, phone numbers or payment accounts. Agent configuration and drafts are saved in the current browser profile. Custom instructions and memory accompany language-model requests. The **View cloud and local computer** control shows the active runtime and provides access to the local setup.
