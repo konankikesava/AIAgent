@@ -60,14 +60,14 @@ const Computer = (() => {
     const recent=files.find(f=>f.run);
     const steps=job?.steps||recent?.run.steps||[];
     const label=job?.pending?'Running':job?.error?'Needs attention':recent?'Completed':'Ready';
-    $('computer').innerHTML='<div class="machinehead"><div><span class="eyebrow">AGENT COMPUTER</span><h2>'+esc(agent.name)+'’s workspace</h2></div><span class="machinemode">'+ico('chip')+esc(mode())+'</span></div>'+
-      '<form id="taskForm" class="taskForm"><label for="taskGoal">Give this agent a task</label><input id="taskGoal" required maxlength="5000" placeholder="Create an action checklist from my notes"><details><summary>Paste source notes</summary><textarea id="taskSource" maxlength="30000" placeholder="Paste notes or a message for the agent to work on"></textarea></details><div class="machineactions"><button type="submit" class="primary" '+(job?.pending?'disabled':'')+'>Run task '+ico('arrow')+'</button><button type="button" class="secondary" data-machine="sample" '+(job?.pending?'disabled':'')+'>Run sample task</button></div></form>'+
-      '<section class="panel"><div class="machinehead"><h3>Files <span class="tag">'+files.length+'</span></h3><button class="secondary" data-machine="upload">'+ico('clip')+' Add file</button></div>'+
-      (files.length?files.map(f=>'<button class="filerow" data-openfile="'+esc(f.id)+'">'+ico('book')+'<span>'+esc(f.name)+'</span><small>'+esc(f.run?'Output':'Input')+' · '+esc(f.bytes)+' B</small></button>').join(''):'<p>'+(listing.has(agent.id)?'Loading files…':'Add a text file, paste notes above, or run the sample to create your first output.')+'</p>')+'</section>'+
+    const taskHtml='<form id="taskForm" class="taskForm"><label for="taskGoal">Give this agent a task</label><input id="taskGoal" required maxlength="5000" placeholder="Create an action checklist from my notes"><details><summary>Paste source notes</summary><textarea id="taskSource" maxlength="30000" placeholder="Paste notes or a message for the agent to work on"></textarea></details><div class="machineactions"><button type="submit" class="primary" '+(job?.pending?'disabled':'')+'>Run task '+ico('arrow')+'</button><button type="button" class="secondary" data-machine="sample" '+(job?.pending?'disabled':'')+'>Run sample task</button></div></form>' +
       '<section class="panel"><div class="machinehead"><h3>Latest run</h3><span class="tag">'+label+'</span></div>'+
       (job?.task||recent?'<p>'+esc(job?.task||recent.run.task)+'</p>':'<p>Completed tool calls will appear here.</p>')+
       (job?.error?'<p role="alert" class="issue">'+esc(job.error)+'</p>':'')+
       '<ol class="tooltrace">'+steps.map(s=>'<li><code>'+esc(s.tool)+'</code> '+esc(s.detail)+'</li>').join('')+'</ol></section>';
+    $('computer').innerHTML=AgentScreen.paint(agent,files,listing.has(agent.id),taskHtml);
+    AgentScreen.activate(agent);
+    if(!$('taskForm'))return;
     const draft=machineDrafts.get(agent.id)||{};
     $('taskGoal').value=draft.goal||'';$('taskSource').value=draft.source||'';
     $('taskSource').parentElement.open=!!draft.expanded;
@@ -99,7 +99,7 @@ const Computer = (() => {
         const f=await rpc(agent.id,'put',{name:opts.filename||'source-notes.txt',content:source});
         sourceIds=[...sourceIds,f.id];
       }
-      const result=await rpc(agent.id,'run',{task,sourceIds,agentName:agent.name,instructions:agent.desc,model:state.model},step=>{
+      const result=await rpc(agent.id,'run',{task,sourceIds,agentName:agent.name,instructions:AgentScreen.context(agent),model:state.model},step=>{
         job.steps.push(step);if(selected.id===agent.id)renderComputer();
       });
       job.steps=result.run.steps;
@@ -155,5 +155,5 @@ const Computer = (() => {
       }catch(e){toast(message(e))}
     };
   }
-  return {show,bind,start,open,setComputerTab,rpc,mode};
+  return {show,bind,start,open,setComputerTab,rpc,mode,refresh};
 })();
