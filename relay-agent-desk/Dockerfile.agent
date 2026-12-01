@@ -1,0 +1,10 @@
+FROM node:22-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation xvfb openbox pcmanfm xterm mousepad dbus-x11 x11-utils x11-xserver-utils xdotool imagemagick && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/relay
+COPY dist/computer-core.mjs dist/document-view.mjs ./dist/
+COPY runner/disk.mjs runner/snapshot.mjs runner/live-display.mjs runner/desktop-start.sh ./runner/
+RUN mkdir /work && chown node:node /work
+ENV HOME=/tmp/relay-home RELAY_ISOLATED_CONTAINER=1
+USER node
+VOLUME ["/work"]
+CMD ["sh","/opt/relay/runner/desktop-start.sh"]
